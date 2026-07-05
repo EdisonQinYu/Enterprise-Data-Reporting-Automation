@@ -1,0 +1,140 @@
+# =============================================================================
+# config/config.yaml
+# 企业级数据报表自动化系统 —— 全局配置文件
+#
+# 运行平台:
+#   macOS (Apple Silicon)
+#   Docker 容器中的 SQL Server 2022
+#   Python 3.13+
+#   Streamlit Dashboard
+#
+# 作者:
+#   Thomas
+# =============================================================================
+
+# ──────────────────────────────────────────────────────────────────────────────
+# 数据库配置
+# SQL Server 运行在 Docker 容器里。
+# 应用程序通过 localhost:1433 使用 ODBC Driver 18 连接数据库。
+# ──────────────────────────────────────────────────────────────────────────────
+database:
+  server: localhost,1433               # 数据库地址,1433 是 SQL Server 默认端口
+  database: bi_reporting_db            # 目标数据库名称
+  driver: ODBC Driver 18 for SQL Server # 使用的 ODBC 驱动版本
+
+  trusted_connection: false            # 不使用 Windows 集成身份验证,走账号密码登录
+
+  username: sa                         # 登录账号(sa = SQL Server 默认管理员账号)
+  password: BI_Project@2026            # 登录密码,需要和 Docker 容器创建时设置的密码一致
+
+# ──────────────────────────────────────────────────────────────────────────────
+# 流水线配置
+# 控制各个 pipeline 阶段是否启用(目前 run_pipeline.py 里暂未读取这些开关,
+# 属于预留配置项,后续如果要支持"跳过某个阶段"可以在代码里接入)。
+# ──────────────────────────────────────────────────────────────────────────────
+pipeline:
+  ingest: true              # 是否执行数据导入阶段
+  transform: true           # 是否执行数仓转换阶段
+  anomaly_detection: true   # 是否执行异常检测
+  reporting: true           # 是否执行报表生成
+
+# ──────────────────────────────────────────────────────────────────────────────
+# 数据文件位置
+# 原始数据集由 generate_dataset.py 生成。
+# 处理后的报表会自动生成到指定目录。
+# ──────────────────────────────────────────────────────────────────────────────
+data:
+  raw_dataset: data/raw/sales_operations.csv   # 生成的原始 CSV 数据集路径
+  processed_directory: data/processed/          # 处理后的报表输出目录
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Dashboard 配置
+# 用 Streamlit 作为展示层,替代传统的 Power BI。
+# ──────────────────────────────────────────────────────────────────────────────
+dashboard:
+  framework: Streamlit
+  host: localhost
+  port: 8501            # 访问地址为 http://localhost:8501
+  auto_refresh: true     # 是否自动刷新(实际刷新逻辑取决于 dashboard.py 的实现)
+
+# ──────────────────────────────────────────────────────────────────────────────
+# 报表导出配置
+# 使用 OpenPyXL 生成 Excel 格式的管理报表。
+# ──────────────────────────────────────────────────────────────────────────────
+reporting:
+  output_format: xlsx
+  output_directory: data/processed/
+  include_charts: true    # 导出的 Excel 报表里是否包含图表
+
+# ──────────────────────────────────────────────────────────────────────────────
+# 统计异常检测配置
+# 基于 Z-score 的离群值检测方法。
+# ──────────────────────────────────────────────────────────────────────────────
+anomaly_detection:
+  method: zscore
+  zscore_threshold: 2.5   # Z-score 超过这个阈值就判定为异常
+  iqr_multiplier: 1.5     # IQR(四分位距)方法的异常判定倍数
+
+  monitored_columns:      # 需要做异常检测的字段
+    - revenue
+    - cost
+
+# ──────────────────────────────────────────────────────────────────────────────
+# SQL 脚本路径
+# 在 pipeline 初始化过程中按顺序执行。
+# ──────────────────────────────────────────────────────────────────────────────
+sql:
+  schema: sql/transformations/01_create_schema.sql      # 建库建表
+  staging: sql/transformations/02_staging_layer.sql      # staging 层清洗(保留作为手动执行/参考用,
+                                                          # 自动化流程现在走 sp_refresh_reporting 存储过程)
+  core: sql/transformations/03_core_layer.sql            # core 层转换(同上,保留作为手动执行/参考用)
+  reporting: sql/transformations/04_reporting_layer.sql  # reporting 层汇总(同上,保留作为手动执行/参考用)
+
+  procedure: sql/stored_procedures/sp_refresh_reporting.sql  # 封装了 staging→core→reporting 全部转换逻辑的存储过程,
+                                                              # run_pipeline.py 的 Stage 2 实际调用的就是这一个文件
+
+  view_files:                                            # 4 个分析视图(vw_anomaly_detection.sql 一个文件里
+                                                          # 实际包含了 vw_anomaly_detection 和 vw_product_analysis 两个视图)
+    - sql/views/vw_revenue_trends.sql
+    - sql/views/vw_regional_performance.sql
+    - sql/views/vw_anomaly_detection.sql
+
+  views: sql/views/                    # 分析视图所在目录(保留,兼容旧配置引用)
+  procedures: sql/stored_procedures/   # 存储过程所在目录(保留,兼容旧配置引用)
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Docker 配置
+# SQL Server 容器相关信息。
+# 注意:这个容器是通过手动 `docker run` 创建的,不是用 docker-compose,
+# 所以下面 Pipeline Schedule 里的命令也对应改成了手动管理容器的方式。
+# ──────────────────────────────────────────────────────────────────────────────
+docker:
+  container_name: bi-sqlserver
+  image: mcr.microsoft.com/mssql/server:2022-latest
+  port: 1433
+
+# ──────────────────────────────────────────────────────────────────────────────
+# 流水线执行参考命令
+#
+# 启动 Docker 里的 SQL Server 容器(容器已存在时):
+#     docker start bi-sqlserver
+#
+# 运行 Python 数据流水线:
+#     python run_pipeline.py
+#
+# 启动 Streamlit Dashboard:
+#     python -m streamlit run dashboard.py
+# ──────────────────────────────────────────────────────────────────────────────
+schedule:
+  data_generation: manual       # 数据生成:手动触发
+  pipeline_execution: manual    # 流水线执行:手动触发
+  dashboard: on_demand          # Dashboard:按需启动
+
+# ──────────────────────────────────────────────────────────────────────────────
+# 日志配置
+# 流水线执行日志相关设置。
+# ──────────────────────────────────────────────────────────────────────────────
+logging:
+  level: INFO
+  log_directory: logs/
+  database_log_table: dbo.pipeline_log   # 对应数据库里记录执行日志的表

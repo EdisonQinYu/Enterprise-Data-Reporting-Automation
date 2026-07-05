@@ -1,0 +1,117 @@
+# =============================================================================
+# Automated Business Intelligence Reporting System
+# Python Dependencies
+# Platform:
+#   - macOS (Apple Silicon / Intel)
+#   - Python 3.13+ (recommended via official Python + venv)
+#   - Docker SQL Server 2022
+#   - Streamlit Dashboard
+# Author: Thomas Qin(Streamlit Version & Enhancement :)
+# =============================================================================
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Database Connectivity
+# -----------------------------------------------------------------------------
+# Connect to Microsoft SQL Server running inside Docker using ODBC Driver 18.
+# Connection handled via pyodbc.
+# ─────────────────────────────────────────────────────────────────────────────
+
+pyodbc>=5.1.0
+sqlalchemy>=2.0.0
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Data Processing
+# -----------------------------------------------------------------------------
+# Core libraries for ETL pipeline, aggregation, statistical calculations,
+# anomaly detection and reporting.
+# ─────────────────────────────────────────────────────────────────────────────
+
+pandas>=2.2.0
+numpy>=2.0.0
+scipy>=1.13.0
+python-dateutil>=2.9.0
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Dashboard & Interactive Visualization
+# -----------------------------------------------------------------------------
+# Streamlit serves as the reporting layer replacing Power BI.
+# Plotly is used to build interactive charts.
+# ─────────────────────────────────────────────────────────────────────────────
+
+streamlit>=1.45.0
+plotly>=6.0.0
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Excel Report Generation
+# -----------------------------------------------------------------------------
+# Used for exporting management reports.
+# ─────────────────────────────────────────────────────────────────────────────
+
+openpyxl>=3.1.5
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Scheduling & Configuration
+# -----------------------------------------------------------------------------
+# schedule : Pipeline scheduling
+# PyYAML  : Configuration management
+# tqdm    : Progress bar for ETL execution
+# ─────────────────────────────────────────────────────────────────────────────
+
+schedule>=1.2.2
+PyYAML>=6.0.2
+tqdm>=4.67.0
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Visualization Utilities
+# -----------------------------------------------------------------------------
+# Used for generating static charts and project documentation screenshots.
+# ─────────────────────────────────────────────────────────────────────────────
+
+matplotlib>=3.10.0
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Testing
+# -----------------------------------------------------------------------------
+# Unit testing and code coverage.
+# ─────────────────────────────────────────────────────────────────────────────
+
+pytest>=8.3.0
+pytest-cov>=6.0.0
+
+
+
+
+
+
+
+
+
+
+# =============================================================================
+# Installation
+# =============================================================================
+#
+# Create virtual environment:
+#
+#   python3 -m venv .venv
+#
+# Activate:
+#
+#   source .venv/bin/activate
+#
+# Install dependencies:
+#
+#   pip install --upgrade pip
+#   pip install -r requirements.txt
+#
+# Run dashboard:
+#
+#   streamlit run dashboard.py
+#
+# =============================================================================
